@@ -36,7 +36,7 @@ export interface ResultadoQuiz {
   total: number;
   detalhes: {
     pergunta_id: number;
-    escolhida: number;
+    escolhida: number | null; // null = não respondeu
     correta: number;
     acertou: boolean;
   }[];
