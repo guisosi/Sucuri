@@ -5,10 +5,12 @@ import "./banco/conexao";
 import { erro, traduzirErroDoBanco } from "./rotas/ajudantes";
 import * as temas from "./rotas/temas";
 import * as perguntas from "./rotas/perguntas";
+import * as quiz from "./rotas/quiz";
 
 const porta = Number(Bun.env.PORT ?? 3333);
 
-const servidor = Bun.serve({
+// "export" permite que o teste automático use o servidor
+export const servidor = Bun.serve({
   port: porta,
 
   // Cada caminho aponta para a função de cada método HTTP
@@ -23,8 +25,10 @@ const servidor = Bun.serve({
       PUT: perguntas.atualizar,
       DELETE: perguntas.excluir,
     },
+
+    "/api/quiz/:tema_id": { GET: quiz.perguntas, POST: quiz.corrigir },
   },
-  
+
   // Nenhuma rota bateu
   fetch() {
     return erro("Rota não encontrada.", 404);
