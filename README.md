@@ -23,6 +23,8 @@ bun run banco:popular
 
 Teste em `http://localhost:3333/api/saude`.
 
+Teste automático: `bun run test`.
+
 ## Documentação
 
 O guia completo (pastas, banco, rotas e regras) está em [docs/DOCUMENTACAO.md](docs/DOCUMENTACAO.md).
