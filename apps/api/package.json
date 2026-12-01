@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
-    "banco:popular": "bun src/banco/popular.ts"
+    "banco:popular": "bun src/banco/popular.ts",
+    "test": "bun test"
   },
   "dependencies": {
     "@quiz/tipos": "workspace:*"
