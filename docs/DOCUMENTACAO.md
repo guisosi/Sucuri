@@ -57,6 +57,9 @@ apps/
         ajudantes.ts      ← funções usadas por todas as rotas
         temas.ts          ← rotas de temas
         perguntas.ts      ← rotas de cadastro de perguntas
+        quiz.ts           ← rotas do quiz: perguntas sem a resposta e correção
+    testes/
+      enunciado.test.ts   ← teste automático do enunciado
   web/                    ← front-end
 packages/
   tipos/                  ← formato dos dados, usado pela API e pelas telas
@@ -103,8 +106,10 @@ Endereço base: `http://localhost:3333/api`
 | POST | `/perguntas` | Cadastra uma pergunta. |
 | PUT | `/perguntas/:id` | Edita uma pergunta. |
 | DELETE | `/perguntas/:id` | Exclui uma pergunta. |
+| GET | `/quiz/:tema_id` | Perguntas do tema para o quiz, **sem** a alternativa correta. |
+| POST | `/quiz/:tema_id` | Corrige as respostas e devolve os acertos. |
 
-As rotas de `/perguntas` são do **cadastro** e mostram a alternativa correta. O quiz terá rotas próprias, **sem** a resposta (etapa 4).
+As rotas de `/perguntas` são do **cadastro** e mostram a alternativa correta. As de `/quiz` escondem a resposta até o envio.
 
 **Erros** sempre voltam assim: `{ "erro": "mensagem" }`
 
@@ -118,7 +123,27 @@ As rotas de `/perguntas` são do **cadastro** e mostram a alternativa correta. O
 
 ---
 
-## 7. Validação em duas camadas
+## 7. Como o quiz funciona
+
+1. A tela pede `GET /api/quiz/1` e recebe as perguntas **sem** a coluna `correta`.
+2. O aluno escolhe as alternativas e a tela envia:
+
+```json
+{ "respostas": [ { "pergunta_id": 1, "alternativa": 2 } ] }
+```
+
+3. A API busca o gabarito **no banco**, nunca na tela, e confere pergunta por pergunta.
+4. Devolve o resultado, e só agora a tela vê a resposta certa:
+
+```json
+{ "acertos": 2, "total": 3, "detalhes": [ { "pergunta_id": 1, "escolhida": 2, "correta": 1, "acertou": false } ] }
+```
+
+Pergunta sem resposta conta como erro (`escolhida: null`). Responder duas vezes a mesma pergunta, ou mandar uma pergunta de outro tema, não aumenta os acertos.
+
+---
+
+## 8. Validação em duas camadas
 
 Uma pergunta só é salva se passar pelas **duas**:
 
@@ -135,7 +160,7 @@ Regras da `validar()`:
 
 ---
 
-## 8. Onde mexer se o professor pedir
+## 9. Onde mexer se o professor pedir
 
 | Pedido | Onde |
 |---|---|
@@ -145,11 +170,12 @@ Regras da `validar()`:
 | Criar uma rota nova | uma função no arquivo da rota + uma linha em `index.ts` |
 | Mudar uma regra do banco | `criar-tabelas.ts` (e apagar o `quiz.sqlite` para recriar) |
 | Mudar os temas de exemplo | a lista em `popular.ts` |
+| Mudar como o quiz corrige | `corrigir()` em `quiz.ts` |
 | Mudar a porta | variável `PORT` (padrão 3333) |
 
 ---
 
-## 9. Segurança
+## 10. Segurança
 
 - **SQL sempre com `?`:** o valor do usuário nunca é colado no meio do SQL. Isso evita *SQL injection*.
 - **Nada de segredo no código:** configurações ficam em variáveis de ambiente (`.env`), que não vão para o GitHub.
@@ -157,7 +183,7 @@ Regras da `validar()`:
 
 ---
 
-## 10. Como rodar
+## 11. Como rodar
 
 **Precisa ter:** Bun e Git.
 
@@ -175,3 +201,11 @@ bun run banco:popular
 ```
 
 A API fica em `http://localhost:3333/api/saude`.
+
+Para rodar o teste automático do enunciado (alternativa vazia é recusada; 2 certas e 1 errada dá "2 de 3"):
+
+```bash
+bun run test
+```
+
+O teste usa um banco temporário na memória, então não mexe no `quiz.sqlite`.
