@@ -1,69 +1,53 @@
-import { useState } from 'react'
-import type { FormEvent } from 'react'
-import { Modal, Button, Form } from 'react-bootstrap'
-
-import type { Tema } from '@quiz/tipos'
-import { api } from '../services/api'
-import { mensagemErro } from '../services/mensagemErro'
+// Janela de cadastro de tema
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Button, Form, Modal } from "react-bootstrap";
+import type { Tema } from "@quiz/tipos";
+import { api } from "../services/api";
+import { mensagemErro } from "../services/mensagemErro";
 
 interface Props {
-  show: boolean
-  onClose: () => void
-  onCriado: (tema: Tema) => void
+  aberto: boolean;
+  onClose: () => void;
+  onCriado: (tema: Tema) => void; // avisa a página para colocar o tema na lista
 }
 
-export default function TemaModal({
-  show,
-  onClose,
-  onCriado
-}: Props) {
+export default function TemaModal({ aberto, onClose, onCriado }: Props) {
+  const [nome, setNome] = useState("");
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
 
-  const [nome, setNome] = useState('')
-  const [erro, setErro] = useState('')
-  const [salvando, setSalvando] = useState(false)
-
-  function handleClose() {
-    if (salvando) return
-
-    setNome('')
-    setErro('')
-    onClose()
+  // Fecha e limpa o formulário (não fecha no meio do envio)
+  function fechar() {
+    if (salvando) return;
+    setNome("");
+    setErro("");
+    onClose();
   }
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
+  async function salvar(evento: FormEvent<HTMLFormElement>) {
+    // Impede o navegador de recarregar a página
+    evento.preventDefault();
+    if (salvando || !nome.trim()) return;
 
-    if (salvando || !nome.trim()) return
-
-    setErro('')
-    setSalvando(true)
-
+    setErro("");
+    setSalvando(true);
     try {
-      const response = await api.post<Tema>('/temas', {
-        nome: nome.trim()
-      })
-
-      onCriado(response.data)
-      setNome('')
-      onClose()
-
+      const resposta = await api.post<Tema>("/temas", { nome: nome.trim() });
+      onCriado(resposta.data);
+      setNome("");
+      onClose();
     } catch (problema) {
-      setErro(mensagemErro(problema, 'Não foi possível cadastrar o tema.'))
+      // Ex.: tema repetido → mensagem que veio da API
+      setErro(mensagemErro(problema, "Não foi possível cadastrar o tema."));
     } finally {
-      setSalvando(false)
+      setSalvando(false);
     }
   }
 
   return (
-    <Modal
-      show={show}
-      onHide={handleClose}
-      backdrop={salvando ? 'static' : true}
-      keyboard={!salvando}
-      centered
-    >
-      <Form onSubmit={handleSubmit}>
-
+    <Modal show={aberto} onHide={fechar} backdrop={salvando ? "static" : true} keyboard={!salvando} centered>
+      <Form onSubmit={salvar}>
         <Modal.Header closeButton={!salvando}>
           <Modal.Title>Cadastrar tema</Modal.Title>
         </Modal.Header>
@@ -71,11 +55,10 @@ export default function TemaModal({
         <Modal.Body>
           <Form.Group controlId="nomeTema">
             <Form.Label>Nome do tema</Form.Label>
-
             <Form.Control
               type="text"
               value={nome}
-              onChange={e => setNome(e.target.value)}
+              onChange={(evento) => setNome(evento.target.value)}
               placeholder="Ex.: TypeScript"
               required
               disabled={salvando}
@@ -86,16 +69,14 @@ export default function TemaModal({
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={handleClose} disabled={salvando}>
+          <Button variant="secondary" onClick={fechar} disabled={salvando}>
             Cancelar
           </Button>
-
           <Button type="submit" disabled={salvando || !nome.trim()}>
-            {salvando ? 'Salvando...' : 'Cadastrar'}
+            {salvando ? "Salvando..." : "Cadastrar"}
           </Button>
         </Modal.Footer>
-
       </Form>
     </Modal>
-  )
+  );
 }

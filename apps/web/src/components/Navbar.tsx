@@ -1,6 +1,7 @@
-import { Link } from 'react-router-dom'
+// Menu do topo, aparece em todas as telas
+import { Link } from "react-router-dom";
 
-function Navbar() {
+export default function Navbar() {
   return (
     <header>
       <Link to="/">Sucuri</Link>
@@ -11,7 +12,5 @@ function Navbar() {
         <Link to="/perguntas">Perguntas</Link>
       </nav>
     </header>
-  )
+  );
 }
-
-export default Navbar
