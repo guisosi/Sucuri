@@ -17,8 +17,8 @@ Aplicação para cadastrar temas e perguntas de múltipla escolha, responder a q
 Precisa ter o [Bun](https://bun.sh) e o Git instalados.
 
 ```bash
-git clone https://github.com/joaodev-19/quiz-sucuri.git
-cd quiz-sucuri
+git clone https://github.com/guisosi/Sucuri.git
+cd Sucuri
 bun install
 bun run banco:popular
 bun run dev

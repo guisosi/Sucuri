@@ -321,8 +321,8 @@ O projeto não tem login nem separação de permissões. As rotas de cadastro mo
 **Precisa ter:** Bun e Git.
 
 ```bash
-git clone https://github.com/joaodev-19/quiz-sucuri.git
-cd quiz-sucuri
+git clone https://github.com/guisosi/Sucuri.git
+cd Sucuri
 bun install
 bun run banco:popular
 bun run dev
