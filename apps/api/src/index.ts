@@ -18,6 +18,7 @@ export const servidor = Bun.serve({
     "/api/saude": { GET: () => Response.json({ ok: true }) },
 
     "/api/temas": { GET: temas.listar, POST: temas.criar },
+    "/api/temas/:id": { DELETE: temas.excluir },
 
     "/api/perguntas": { GET: perguntas.listar, POST: perguntas.criar },
     "/api/perguntas/:id": {
