@@ -1,7 +1,6 @@
 // Página inicial: mostra os temas que já têm perguntas para jogar
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "react-bootstrap";
 import type { PerguntaQuiz, Tema } from "@quiz/tipos";
 import { api } from "../services/api";
 import { mensagemErro } from "../services/mensagemErro";
@@ -13,40 +12,28 @@ export default function Home() {
   const [quizzes, setQuizzes] = useState<QuizDisponivel[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  // Mudar a tentativa faz o useEffect buscar de novo
-  const [tentativa, setTentativa] = useState(0);
 
+  // Busca os temas e conta as perguntas de cada um quando a tela abre
   useEffect(() => {
-    // Cancela os pedidos se a tela fechar antes da resposta
-    const controle = new AbortController();
-
     async function carregar() {
       try {
-        const { data: temas } = await api.get<Tema[]>("/temas", { signal: controle.signal });
-        // Conta as perguntas de cada tema
+        const { data: temas } = await api.get<Tema[]>("/temas");
+        // Usa a rota do quiz (sem gabarito) só para contar as perguntas
         const lista = await Promise.all(
           temas.map(async (tema) => {
-            const { data } = await api.get<PerguntaQuiz[]>(`/quiz/${tema.id}`, { signal: controle.signal });
+            const { data } = await api.get<PerguntaQuiz[]>(`/quiz/${tema.id}`);
             return { ...tema, quantidade: data.length };
           }),
         );
-        if (!controle.signal.aborted) setQuizzes(lista.filter((quiz) => quiz.quantidade > 0));
+        setQuizzes(lista.filter((quiz) => quiz.quantidade > 0));
       } catch (problema) {
-        if (!controle.signal.aborted) setErro(mensagemErro(problema, "Não foi possível carregar os quizzes."));
+        setErro(mensagemErro(problema, "Não foi possível carregar os quizzes."));
       } finally {
-        if (!controle.signal.aborted) setCarregando(false);
+        setCarregando(false);
       }
     }
-
     carregar();
-    return () => controle.abort();
-  }, [tentativa]);
-
-  function tentarNovamente() {
-    setErro("");
-    setCarregando(true);
-    setTentativa((atual) => atual + 1);
-  }
+  }, []);
 
   return (
     <section>
@@ -57,12 +44,7 @@ export default function Home() {
       {carregando ? (
         <p role="status">Carregando quizzes...</p>
       ) : erro ? (
-        <div>
-          <p className="text-danger" role="alert">{erro}</p>
-          <Button variant="outline-primary" onClick={tentarNovamente}>
-            Tentar novamente
-          </Button>
-        </div>
+        <p className="text-danger" role="alert">{erro}</p>
       ) : quizzes.length === 0 ? (
         <p>Nenhum quiz disponível. Cadastre temas e perguntas para começar.</p>
       ) : (
