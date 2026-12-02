@@ -7,13 +7,9 @@ import type { PerguntaQuiz, ResultadoQuiz, Tema } from "@quiz/tipos";
 import { api } from "../services/api";
 import { mensagemErro } from "../services/mensagemErro";
 
-// O "key" recria a tela do zero quando o endereço muda para outro tema
 export default function Quiz() {
+  // Pega o id do tema do endereço, ex.: /quiz/2
   const { temaId } = useParams();
-  return <QuizDoTema key={temaId} temaId={temaId ?? ""} />;
-}
-
-function QuizDoTema({ temaId }: { temaId: string }) {
   const [perguntas, setPerguntas] = useState<PerguntaQuiz[]>([]);
   const [nome, setNome] = useState("");
   // Escolhas do aluno: { id da pergunta: alternativa }
@@ -24,42 +20,26 @@ function QuizDoTema({ temaId }: { temaId: string }) {
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [erroEnvio, setErroEnvio] = useState("");
-  // Mudar a tentativa faz o useEffect buscar de novo
-  const [tentativa, setTentativa] = useState(0);
 
   // Busca as perguntas do tema (sem gabarito) e o nome do tema
   useEffect(() => {
-    const controle = new AbortController();
-
     async function carregar() {
       try {
-        // Só aceita número inteiro positivo no endereço
-        if (!/^[1-9]\d*$/.test(temaId)) throw new Error("ID inválido");
         const [lista, temas] = await Promise.all([
-          api.get<PerguntaQuiz[]>(`/quiz/${temaId}`, { signal: controle.signal }),
-          api.get<Tema[]>("/temas", { signal: controle.signal }),
+          api.get<PerguntaQuiz[]>(`/quiz/${temaId}`),
+          api.get<Tema[]>("/temas"),
         ]);
-        if (controle.signal.aborted) return;
         setPerguntas(lista.data);
         setNome(temas.data.find((tema) => tema.id === Number(temaId))?.nome ?? "Quiz");
       } catch (problema) {
-        if (!controle.signal.aborted) {
-          setErro(mensagemErro(problema, "Não foi possível carregar o quiz. Confira o endereço ou tente novamente."));
-        }
+        // Ex.: tema que não existe → "Tema não encontrado." vindo da API
+        setErro(mensagemErro(problema, "Não foi possível carregar o quiz. Confira o endereço."));
       } finally {
-        if (!controle.signal.aborted) setCarregando(false);
+        setCarregando(false);
       }
     }
-
     carregar();
-    return () => controle.abort();
-  }, [temaId, tentativa]);
-
-  function tentarCarregarDeNovo() {
-    setErro("");
-    setCarregando(true);
-    setTentativa((atual) => atual + 1);
-  }
+  }, [temaId]);
 
   function escolher(perguntaId: number, alternativa: number) {
     setRespostas((atual) => ({ ...atual, [perguntaId]: alternativa }));
@@ -105,12 +85,7 @@ function QuizDoTema({ temaId }: { temaId: string }) {
       {carregando ? (
         <p role="status">Carregando quiz...</p>
       ) : erro ? (
-        <div>
-          <p role="alert" className="text-danger">{erro}</p>
-          <Button variant="outline-primary" onClick={tentarCarregarDeNovo}>
-            Tentar novamente
-          </Button>
-        </div>
+        <p role="alert" className="text-danger">{erro}</p>
       ) : perguntas.length === 0 ? (
         <p>Este tema ainda não possui perguntas.</p>
       ) : (
