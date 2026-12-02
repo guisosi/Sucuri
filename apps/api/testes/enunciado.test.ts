@@ -20,6 +20,53 @@ async function enviar(metodo: string, rota: string, corpo?: unknown) {
 
 afterAll(() => servidor.stop());
 
+test("remove tema sem perguntas e retorna 404 ao remover novamente", async () => {
+  const tema = await enviar("POST", "/temas", { nome: "Tema removível" });
+  expect(tema.status).toBe(201);
+
+  const removido = await enviar("DELETE", `/temas/${tema.dados.id}`);
+  expect(removido.status).toBe(200);
+
+  const lista = await enviar("GET", "/temas");
+  expect(lista.dados.some((item: { id: number }) => item.id === tema.dados.id)).toBe(false);
+
+  const inexistente = await enviar("DELETE", `/temas/${tema.dados.id}`);
+  expect(inexistente.status).toBe(404);
+  expect(inexistente.dados.erro).toBe("Tema não encontrado.");
+});
+
+test("preserva tema e pergunta vinculada ao tentar remover o tema", async () => {
+  const tema = await enviar("POST", "/temas", { nome: "Tema com pergunta" });
+  const pergunta = await enviar("POST", "/perguntas", {
+    tema_id: tema.dados.id,
+    enunciado: "Qual alternativa está correta?",
+    alternativa_1: "Primeira",
+    alternativa_2: "Segunda",
+    alternativa_3: "Terceira",
+    correta: 1,
+  });
+  expect(pergunta.status).toBe(201);
+
+  const resultado = await enviar("DELETE", `/temas/${tema.dados.id}`);
+  expect(resultado.status).toBe(409);
+  expect(resultado.dados.erro).toContain("perguntas vinculadas");
+
+  const lista = await enviar("GET", "/temas");
+  expect(lista.dados.some((item: { id: number }) => item.id === tema.dados.id)).toBe(true);
+  expect((await enviar("GET", `/perguntas/${pergunta.dados.id}`)).status).toBe(200);
+
+  expect((await enviar("DELETE", `/perguntas/${pergunta.dados.id}`)).status).toBe(200);
+  expect((await enviar("DELETE", `/temas/${tema.dados.id}`)).status).toBe(200);
+});
+
+test("rejeita IDs de tema inválidos", async () => {
+  for (const id of ["abc", "0", "-1", "1.5"]) {
+    const resultado = await enviar("DELETE", `/temas/${id}`);
+    expect(resultado.status).toBe(400);
+    expect(resultado.dados.erro).toBe("ID do tema inválido.");
+  }
+});
+
 test("rejeita pergunta com alternativa vazia", async () => {
   const tema = await enviar("POST", "/temas", { nome: "Tema A" });
 
