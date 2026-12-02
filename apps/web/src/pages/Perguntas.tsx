@@ -18,38 +18,25 @@ export default function Perguntas() {
   const [removendoId, setRemovendoId] = useState<number | null>(null);
   const [modalAberto, setModalAberto] = useState(false);
   const [editando, setEditando] = useState<PerguntaListada | null>(null); // null = pergunta nova
-  // Mudar a tentativa faz o useEffect buscar de novo
-  const [tentativa, setTentativa] = useState(0);
 
   // Busca perguntas e temas ao mesmo tempo quando a tela abre
   useEffect(() => {
-    const controle = new AbortController();
-
     async function carregar() {
       try {
         const [listaPerguntas, listaTemas] = await Promise.all([
-          api.get<PerguntaListada[]>("/perguntas", { signal: controle.signal }),
-          api.get<Tema[]>("/temas", { signal: controle.signal }),
+          api.get<PerguntaListada[]>("/perguntas"),
+          api.get<Tema[]>("/temas"),
         ]);
-        if (controle.signal.aborted) return;
         setPerguntas(listaPerguntas.data);
         setTemas(listaTemas.data);
       } catch (problema) {
-        if (!controle.signal.aborted) setErro(mensagemErro(problema, "Não foi possível carregar as perguntas."));
+        setErro(mensagemErro(problema, "Não foi possível carregar as perguntas."));
       } finally {
-        if (!controle.signal.aborted) setCarregando(false);
+        setCarregando(false);
       }
     }
-
     carregar();
-    return () => controle.abort();
-  }, [tentativa]);
-
-  function tentarNovamente() {
-    setErro("");
-    setCarregando(true);
-    setTentativa((atual) => atual + 1);
-  }
+  }, []);
 
   function abrirNova() {
     setEditando(null);
@@ -104,12 +91,7 @@ export default function Perguntas() {
       {carregando ? (
         <p role="status">Carregando perguntas...</p>
       ) : erro ? (
-        <div>
-          <p role="alert" className="text-danger">{erro}</p>
-          <Button variant="outline-primary" onClick={tentarNovamente}>
-            Tentar novamente
-          </Button>
-        </div>
+        <p role="alert" className="text-danger">{erro}</p>
       ) : (
         <>
           {temas.length === 0 && (
