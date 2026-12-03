@@ -12,6 +12,11 @@ dist
 .env.*
 !.env.example
 
+# resultados do Playwright
+test-results
+playwright-report
+blob-report
+
 # logs e lixo do sistema
 *.log
 Thumbs.db
