@@ -25,7 +25,7 @@ export default defineConfig({
 	projects: [
 		{
 			name: 'e2e',
-			testMatch: /.*\.spec\.ts/,
+			testMatch: /.*\.e2e\.ts/,
 			use: { ...devices['Desktop Chrome'] },
 		},
 	],
