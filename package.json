@@ -7,6 +7,11 @@
     "dev:api": "bun run --filter api dev",
     "dev:web": "bun run --filter web dev",
     "banco:popular": "bun run --filter api banco:popular",
-    "test": "bun run --filter api test"
+    "test": "bun run --filter api test",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.65.2"
   }
 }
